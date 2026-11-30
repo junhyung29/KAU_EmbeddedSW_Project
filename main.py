@@ -13,6 +13,7 @@ from item import place_items, item_at
 FRAME_DELAY = 0.05
 FUEL_MAX = 50
 FUEL_PER_RADIUS = 10
+LIGHT_FADE = 0.5  
 START_FLOOR = 1
 FINAL_FLOOR = 3
 PLAYER_HP_MAX = 3
@@ -94,7 +95,12 @@ def draw_map(image, draw, grid, pos, radius):
                 color = WALL_COLOR
             else:
                 color = FLOOR_COLOR
+            dr, dc = row - pos[0], col - pos[1]
+            shade = 1 - LIGHT_FADE * math.sqrt(dr * dr + dc * dc) / (radius + 0.5)
+            red, green, blue = color
+            color = (int(red * shade), int(green * shade), int(blue * shade))
             draw.rectangle((x, y, x + TILE - 1, y + TILE - 1), fill=color)
+            
             if grid[row][col] == ">":
                 image.paste(SPRITES["stairs"], (x, y), SPRITES["stairs"])
             
