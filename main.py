@@ -2,11 +2,12 @@
 import math
 import time
 import random
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from dungeon import make_floor, DIRS, TILE, COLS, ROWS, INFO_H, WALL_COLOR, FLOOR_COLOR, in_vision
 from hw import Hardware, WIDTH, HEIGHT
 from enemy import place_enemies, move_enemies, enemy_at, place_boss
 from item import place_items, item_at
+
 
 # 루프를 한 번 돌 때마다 쉬는 시간(초)
 FRAME_DELAY = 0.05
@@ -24,7 +25,8 @@ FLOOR_SCORE = 100
 KILL_SCORE = 10
 ESCAPE_SCORE = 300
 HIGHSCORE_FILE = "highscore.txt"
-
+FONT_FILE = "/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc"
+FONT_INDEX = 1   
 SPRITE_NAMES = ["player", "normal", "boss", "fuel", "potion", "stairs"]
 
 def load_sprites():
@@ -34,6 +36,23 @@ def load_sprites():
     return sprites
 
 SPRITES = load_sprites()
+
+fonts = {}
+
+def get_font(size):
+    if size not in fonts:
+        fonts[size] = ImageFont.truetype(FONT_FILE, size, index=FONT_INDEX)
+    return fonts[size]
+
+def draw_text(draw, y, text, size, color):
+    font = get_font(size)
+    box = draw.textbbox((0, 0), text, font=font)
+    x = (WIDTH - (box[2] - box[0])) // 2
+    draw.text((x, y), text, font=font, fill=color)
+
+def paste_big(image, name, y):
+    big = SPRITES[name].resize((64, 64), Image.NEAREST)
+    image.paste(big, ((WIDTH - 64) // 2, y), big)
 
 def vision_radius(fuel):
     return math.ceil(fuel / FUEL_PER_RADIUS)
@@ -108,6 +127,26 @@ def draw_frame(pos, grid, fuel, floor, enemies, hp, items, potions, hurt):
     draw.text((4, 4), f"The Last Torch  hp: {hp}/{PLAYER_HP_MAX}", fill="white")
     draw.text((4, 18), f"floor: {floor}  fuel: {fuel}/{FUEL_MAX} potion: {potions}", fill="yellow")
 
+    return image
+
+def draw_title(best):
+    image = Image.new("RGB", (WIDTH, HEIGHT), "black")
+    draw = ImageDraw.Draw(image)
+    draw_text(draw, 18, "THE LAST", 20, (255, 200, 60))
+    draw_text(draw, 40, "TORCH", 40, (255, 140, 0))
+    draw.ellipse((80, 92, 160, 172), fill=(45, 25, 10))
+    paste_big(image, "player", 100)
+    draw_text(draw, 182, f"best: {best}", 14, "white")
+    if int(time.time() * 4) % 2 == 0:
+        draw_text(draw, 202, "A: start", 14, (255, 230, 90))
+    draw_text(draw, 222, "A: potion/wait  B: pause", 10, (150, 150, 150))
+    return image
+
+def draw_pause():
+    image = Image.new("RGB", (WIDTH, HEIGHT), "black")
+    draw = ImageDraw.Draw(image)
+    draw_text(draw, 90, "PAUSED", 32, "white")
+    draw_text(draw, 140, "B: resume", 14, (255, 230, 90))
     return image
 
 # 검은 화면에 글자만 쓰기 (타이틀, 일시정지 등)
@@ -231,9 +270,9 @@ def main():
             prev = action
 
             if state == "title":
-                image = draw_text_screen(["The Last Torch", f"best: {best}", "A: start", "", "A: potion/wait  B: pause"])
+                image = draw_title(best)
             elif state == "pause":
-                image = draw_text_screen(["PAUSED", "B: resume"])
+                image = draw_pause()
             elif state == "over" or state == "clear":
                 title = "ESCAPED!"
                 if state == "over":
