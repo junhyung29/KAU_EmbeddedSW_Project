@@ -2,11 +2,12 @@
 import math
 import time
 import random
-from PIL import Image, ImageDraw
-from dungeon import make_floor, DIRS, TILE, COLS, ROWS, INFO_H, WALL_COLOR, FLOOR_COLOR, PLAYER_COLOR, STAIRS_COLOR, in_vision
+from PIL import Image, ImageDraw, ImageFont
+from dungeon import make_floor, DIRS, TILE, COLS, ROWS, INFO_H, WALL_COLOR, FLOOR_COLOR, in_vision
 from hw import Hardware, WIDTH, HEIGHT
-from enemy import place_enemies, ENEMY_COLOR, move_enemies, enemy_at, place_boss, BOSS_COLOR
-from item import place_items, FUEL_COLOR, POTION_COLOR, item_at
+from enemy import place_enemies, move_enemies, enemy_at, place_boss
+from item import place_items, item_at
+
 
 # 루프를 한 번 돌 때마다 쉬는 시간(초)
 FRAME_DELAY = 0.05
@@ -24,6 +25,34 @@ FLOOR_SCORE = 100
 KILL_SCORE = 10
 ESCAPE_SCORE = 300
 HIGHSCORE_FILE = "highscore.txt"
+FONT_FILE = "/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc"
+FONT_INDEX = 1   
+SPRITE_NAMES = ["player", "normal", "boss", "fuel", "potion", "stairs"]
+
+def load_sprites():
+    sprites = {}
+    for name in SPRITE_NAMES:
+        sprites[name] = Image.open(f"assets/{name}.png")
+    return sprites
+
+SPRITES = load_sprites()
+
+fonts = {}
+
+def get_font(size):
+    if size not in fonts:
+        fonts[size] = ImageFont.truetype(FONT_FILE, size, index=FONT_INDEX)
+    return fonts[size]
+
+def draw_text(draw, y, text, size, color):
+    font = get_font(size)
+    box = draw.textbbox((0, 0), text, font=font)
+    x = (WIDTH - (box[2] - box[0])) // 2
+    draw.text((x, y), text, font=font, fill=color)
+
+def paste_big(image, name, y):
+    big = SPRITES[name].resize((64, 64), Image.NEAREST)
+    image.paste(big, ((WIDTH - 64) // 2, y), big)
 
 def vision_radius(fuel):
     return math.ceil(fuel / FUEL_PER_RADIUS)
@@ -54,7 +83,7 @@ def new_floor(floor):
     items = place_items(grid, pos, enemies, FUEL_ITEMS_PER_FLOOR, potion_count)
     return grid, pos, enemies, items
 
-def draw_map(draw, grid, pos, radius):
+def draw_map(image, draw, grid, pos, radius):
     for row in range(ROWS):
         for col in range(COLS):
             if not in_vision(pos, (row, col), radius):
@@ -63,38 +92,33 @@ def draw_map(draw, grid, pos, radius):
             y = INFO_H + row * TILE
             if grid[row][col] == "#":
                 color = WALL_COLOR
-            elif grid[row][col] == ">":
-                color = STAIRS_COLOR
             else:
                 color = FLOOR_COLOR
             draw.rectangle((x, y, x + TILE - 1, y + TILE - 1), fill=color)
+            if grid[row][col] == ">":
+                image.paste(SPRITES["stairs"], (x, y), SPRITES["stairs"])
             
 def draw_frame(pos, grid, fuel, floor, enemies, hp, items, potions, hurt):
     image = Image.new("RGB", (WIDTH, HEIGHT), "black")
     draw = ImageDraw.Draw(image)
 
     radius = vision_radius(fuel)
-    draw_map(draw, grid, pos, radius)
+    draw_map(image, draw, grid, pos, radius)
  
     for item in items:
         if in_vision(pos, item["pos"], radius):
             ix, iy = item["pos"][1] * TILE, INFO_H + item["pos"][0] * TILE
-            if item["kind"] == "fuel":
-                color = FUEL_COLOR
-            else:
-                color = POTION_COLOR
-            draw.rectangle((ix + 5, iy + 5, ix + TILE - 6, iy + TILE - 6), fill=color)    
-    
+            sprite = SPRITES[item["kind"]]
+            image.paste(sprite, (ix, iy), sprite)
+
     for e in enemies:
         if in_vision(pos, e["pos"], radius):
             ex, ey = e["pos"][1] * TILE, INFO_H + e["pos"][0] * TILE
-            if e["kind"] == "boss":
-                draw.rectangle((ex + 1, ey + 1, ex + TILE - 2, ey + TILE - 2), fill=BOSS_COLOR)
-            else:
-                draw.rectangle((ex + 3, ey + 3, ex + TILE - 4, ey + TILE - 4), fill=ENEMY_COLOR)
-            
+            sprite = SPRITES[e["kind"]]
+            image.paste(sprite, (ex, ey), sprite)
+
     x, y = pos[1] * TILE, INFO_H + pos[0] * TILE
-    draw.rectangle((x + 3, y + 3, x + TILE - 4, y + TILE - 4), fill=PLAYER_COLOR)
+    image.paste(SPRITES["player"], (x, y), SPRITES["player"])
     
     if hurt and int(time.time() * 4) % 2 == 0:
         draw.rectangle((x, y, x + TILE - 1, y + TILE - 1), outline="red", width=2)
@@ -105,14 +129,40 @@ def draw_frame(pos, grid, fuel, floor, enemies, hp, items, potions, hurt):
 
     return image
 
-# 검은 화면에 글자만 쓰기 (타이틀, 일시정지 등)
-def draw_text_screen(lines):
+def draw_title(best):
     image = Image.new("RGB", (WIDTH, HEIGHT), "black")
     draw = ImageDraw.Draw(image)
-    y = 90
-    for line in lines:
-        draw.text((40, y), line, fill="white")
-        y += 20
+    draw_text(draw, 18, "THE LAST", 20, (255, 200, 60))
+    draw_text(draw, 40, "TORCH", 40, (255, 140, 0))
+    draw.ellipse((80, 92, 160, 172), fill=(45, 25, 10))
+    paste_big(image, "player", 100)
+    draw_text(draw, 182, f"best: {best}", 14, "white")
+    if int(time.time() * 4) % 2 == 0:
+        draw_text(draw, 202, "A: start", 14, (255, 230, 90))
+    draw_text(draw, 222, "A: potion/wait  B: pause", 10, (150, 150, 150))
+    return image
+
+def draw_pause():
+    image = Image.new("RGB", (WIDTH, HEIGHT), "black")
+    draw = ImageDraw.Draw(image)
+    draw_text(draw, 90, "PAUSED", 32, "white")
+    draw_text(draw, 140, "B: resume", 14, (255, 230, 90))
+    return image
+
+def draw_end(escaped, score, best, new_record):
+    image = Image.new("RGB", (WIDTH, HEIGHT), "black")
+    draw = ImageDraw.Draw(image)
+    title, color, picture = "GAME OVER", (220, 50, 40), "normal"
+    if escaped:
+        title, color, picture = "ESCAPED!", (80, 200, 120), "player"
+    draw_text(draw, 24, title, 32, color)
+    paste_big(image, picture, 72)
+    draw_text(draw, 150, f"score: {score}", 18, "white")
+    if new_record:
+        draw_text(draw, 176, "NEW RECORD!", 18, (255, 230, 90))
+    else:
+        draw_text(draw, 176, f"best: {best}", 14, (150, 150, 150))
+    draw_text(draw, 210, "A: title", 14, (255, 230, 90))
     return image
 
 def main():
@@ -226,17 +276,11 @@ def main():
             prev = action
 
             if state == "title":
-                image = draw_text_screen(["The Last Torch", f"best: {best}", "A: start", "", "A: potion/wait  B: pause"])
+                image = draw_title(best)
             elif state == "pause":
-                image = draw_text_screen(["PAUSED", "B: resume"])
+                image = draw_pause()
             elif state == "over" or state == "clear":
-                title = "ESCAPED!"
-                if state == "over":
-                    title = "GAME OVER"
-                record = f"best: {best}"
-                if new_record:
-                    record = "NEW RECORD!"
-                image = draw_text_screen([title, f"score: {score}", record, "A: title"])              
+                image = draw_end(state == "clear", score, best, new_record)              
             else:
                 image = draw_frame(pos, grid, fuel, floor, enemies, hp, items, potions, hurt)
                 
