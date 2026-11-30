@@ -149,14 +149,20 @@ def draw_pause():
     draw_text(draw, 140, "B: resume", 14, (255, 230, 90))
     return image
 
-# 검은 화면에 글자만 쓰기 (타이틀, 일시정지 등)
-def draw_text_screen(lines):
+def draw_end(escaped, score, best, new_record):
     image = Image.new("RGB", (WIDTH, HEIGHT), "black")
     draw = ImageDraw.Draw(image)
-    y = 90
-    for line in lines:
-        draw.text((40, y), line, fill="white")
-        y += 20
+    title, color, picture = "GAME OVER", (220, 50, 40), "normal"
+    if escaped:
+        title, color, picture = "ESCAPED!", (80, 200, 120), "player"
+    draw_text(draw, 24, title, 32, color)
+    paste_big(image, picture, 72)
+    draw_text(draw, 150, f"score: {score}", 18, "white")
+    if new_record:
+        draw_text(draw, 176, "NEW RECORD!", 18, (255, 230, 90))
+    else:
+        draw_text(draw, 176, f"best: {best}", 14, (150, 150, 150))
+    draw_text(draw, 210, "A: title", 14, (255, 230, 90))
     return image
 
 def main():
@@ -274,13 +280,7 @@ def main():
             elif state == "pause":
                 image = draw_pause()
             elif state == "over" or state == "clear":
-                title = "ESCAPED!"
-                if state == "over":
-                    title = "GAME OVER"
-                record = f"best: {best}"
-                if new_record:
-                    record = "NEW RECORD!"
-                image = draw_text_screen([title, f"score: {score}", record, "A: title"])              
+                image = draw_end(state == "clear", score, best, new_record)              
             else:
                 image = draw_frame(pos, grid, fuel, floor, enemies, hp, items, potions, hurt)
                 
