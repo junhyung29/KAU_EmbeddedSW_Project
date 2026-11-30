@@ -25,6 +25,16 @@ KILL_SCORE = 10
 ESCAPE_SCORE = 300
 HIGHSCORE_FILE = "highscore.txt"
 
+SPRITE_NAMES = ["player", "normal", "boss", "fuel", "potion", "stairs"]
+
+def load_sprites():
+    sprites = {}
+    for name in SPRITE_NAMES:
+        sprites[name] = Image.open(f"assets/{name}.png")
+    return sprites
+
+SPRITES = load_sprites()
+
 def vision_radius(fuel):
     return math.ceil(fuel / FUEL_PER_RADIUS)
 
@@ -54,7 +64,7 @@ def new_floor(floor):
     items = place_items(grid, pos, enemies, FUEL_ITEMS_PER_FLOOR, potion_count)
     return grid, pos, enemies, items
 
-def draw_map(draw, grid, pos, radius):
+def draw_map(image, draw, grid, pos, radius):
     for row in range(ROWS):
         for col in range(COLS):
             if not in_vision(pos, (row, col), radius):
@@ -63,38 +73,33 @@ def draw_map(draw, grid, pos, radius):
             y = INFO_H + row * TILE
             if grid[row][col] == "#":
                 color = WALL_COLOR
-            elif grid[row][col] == ">":
-                color = STAIRS_COLOR
             else:
                 color = FLOOR_COLOR
             draw.rectangle((x, y, x + TILE - 1, y + TILE - 1), fill=color)
+            if grid[row][col] == ">":
+                image.paste(SPRITES["stairs"], (x, y), SPRITES["stairs"])
             
 def draw_frame(pos, grid, fuel, floor, enemies, hp, items, potions, hurt):
     image = Image.new("RGB", (WIDTH, HEIGHT), "black")
     draw = ImageDraw.Draw(image)
 
     radius = vision_radius(fuel)
-    draw_map(draw, grid, pos, radius)
+    draw_map(image, draw, grid, pos, radius)
  
     for item in items:
         if in_vision(pos, item["pos"], radius):
             ix, iy = item["pos"][1] * TILE, INFO_H + item["pos"][0] * TILE
-            if item["kind"] == "fuel":
-                color = FUEL_COLOR
-            else:
-                color = POTION_COLOR
-            draw.rectangle((ix + 5, iy + 5, ix + TILE - 6, iy + TILE - 6), fill=color)    
-    
+            sprite = SPRITES[item["kind"]]
+            image.paste(sprite, (ix, iy), sprite)
+
     for e in enemies:
         if in_vision(pos, e["pos"], radius):
             ex, ey = e["pos"][1] * TILE, INFO_H + e["pos"][0] * TILE
-            if e["kind"] == "boss":
-                draw.rectangle((ex + 1, ey + 1, ex + TILE - 2, ey + TILE - 2), fill=BOSS_COLOR)
-            else:
-                draw.rectangle((ex + 3, ey + 3, ex + TILE - 4, ey + TILE - 4), fill=ENEMY_COLOR)
-            
+            sprite = SPRITES[e["kind"]]
+            image.paste(sprite, (ex, ey), sprite)
+
     x, y = pos[1] * TILE, INFO_H + pos[0] * TILE
-    draw.rectangle((x + 3, y + 3, x + TILE - 4, y + TILE - 4), fill=PLAYER_COLOR)
+    image.paste(SPRITES["player"], (x, y), SPRITES["player"])
     
     if hurt and int(time.time() * 4) % 2 == 0:
         draw.rectangle((x, y, x + TILE - 1, y + TILE - 1), outline="red", width=2)
