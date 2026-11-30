@@ -8,8 +8,6 @@ INFO_H = 32
 
 WALL_COLOR = (120, 120, 140)
 FLOOR_COLOR = (50, 35, 25)
-PLAYER_COLOR = (255, 200, 60)
-STAIRS_COLOR = (80, 200, 120)
 
 DIRS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
 

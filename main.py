@@ -3,10 +3,10 @@ import math
 import time
 import random
 from PIL import Image, ImageDraw
-from dungeon import make_floor, DIRS, TILE, COLS, ROWS, INFO_H, WALL_COLOR, FLOOR_COLOR, PLAYER_COLOR, STAIRS_COLOR, in_vision
+from dungeon import make_floor, DIRS, TILE, COLS, ROWS, INFO_H, WALL_COLOR, FLOOR_COLOR, in_vision
 from hw import Hardware, WIDTH, HEIGHT
-from enemy import place_enemies, ENEMY_COLOR, move_enemies, enemy_at, place_boss, BOSS_COLOR
-from item import place_items, FUEL_COLOR, POTION_COLOR, item_at
+from enemy import place_enemies, move_enemies, enemy_at, place_boss
+from item import place_items, item_at
 
 # 루프를 한 번 돌 때마다 쉬는 시간(초)
 FRAME_DELAY = 0.05
