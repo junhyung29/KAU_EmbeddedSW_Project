@@ -11,6 +11,7 @@ from item import place_items, item_at
 
 # 루프를 한 번 돌 때마다 쉬는 시간(초)
 FRAME_DELAY = 0.05
+ENEMY_DELAY = 0.12  
 FUEL_MAX = 50
 FUEL_PER_RADIUS = 10
 LIGHT_FADE = 0.5  
@@ -256,6 +257,8 @@ def main():
                         floor += 1
                         grid, pos, enemies, items = new_floor(floor)
                     else:
+                        hw.show(draw_frame(pos, grid, fuel, floor, enemies, hp, items, potions, hurt))
+                        time.sleep(ENEMY_DELAY)
                         damage = move_enemies(grid, pos, enemies, vision_radius(fuel))
                         hp = max(0, hp - damage)
                         hurt = damage > 0
