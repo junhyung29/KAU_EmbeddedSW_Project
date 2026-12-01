@@ -22,6 +22,7 @@ ENEMIES_PER_FLOOR = {1: 2, 2: 4, 3: 0}
 FUEL_ITEMS_PER_FLOOR = 2
 MAX_POTIONS_PER_FLOOR = 1
 FUEL_PICKUP = 10
+KILL_FUEL = 3
 POTION_CARRY_MAX = 2
 FLOOR_SCORE = 100
 KILL_SCORE = 10
@@ -42,7 +43,7 @@ SPRITES = load_sprites()
 fonts = {}
 
 def get_font(size):
-    if size not in fonts:
+    if size not in fonts:   
         fonts[size] = ImageFont.truetype(FONT_FILE, size, index=FONT_INDEX)
     return fonts[size]
 
@@ -51,7 +52,7 @@ def draw_text(draw, y, text, size, color):
     box = draw.textbbox((0, 0), text, font=font)
     x = (WIDTH - (box[2] - box[0])) // 2
     draw.text((x, y), text, font=font, fill=color)
-
+    
 def paste_big(image, name, y):
     big = SPRITES[name].resize((64, 64), Image.NEAREST)
     image.paste(big, ((WIDTH - 64) // 2, y), big)
@@ -229,6 +230,7 @@ def main():
                             if target["hp"] <= 0:
                                 enemies.remove(target)
                                 kills += 1
+                                fuel = min(fuel + KILL_FUEL, FUEL_MAX)  
                         else:
                             pos = (r, c)
                         turn_used = True
