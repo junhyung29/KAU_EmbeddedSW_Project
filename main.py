@@ -82,6 +82,8 @@ def new_floor(floor):
     if floor == FINAL_FLOOR:
         enemies.append(place_boss(grid))
     potion_count = random.randint(0, MAX_POTIONS_PER_FLOOR)
+    if floor == FINAL_FLOOR:
+        potion_count = 1
     items = place_items(grid, pos, enemies, FUEL_ITEMS_PER_FLOOR, potion_count)
     return grid, pos, enemies, items
 
